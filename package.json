@@ -1,6 +1,6 @@
 {
   "name": "@spynejs/cms",
-  "version": "0.4.12",
+  "version": "0.4.13",
   "description": "CMS runtime plugin for structured JSON authoring inside SpyneJS applications",
   "main": "lib/spyne-cms-plugin.min.js",
   "module": "lib/spyne-cms-plugin.min.js",
@@ -26,7 +26,7 @@
     "prettier": "^3.6.2",
     "ramda": "^0.31.3",
     "rxjs": "^7.8.2",
-    "tinymce": "^7.9.1",
+    "tinymce": "^8.11.0",
     "tw-elements": "^2.0.0"
   },
   "devDependencies": {
