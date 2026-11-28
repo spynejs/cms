@@ -476,6 +476,17 @@ export class CmsDataPanelProperty extends ViewStream {
         return;
       }
 
+      /**
+       * A focus event that only reports changed text comes from wherever the
+       * typing is: this row's own field, which has the focus already, or the
+       * rich text editor, which passes its text on through this field. Taking
+       * the focus here would pull it out of the editor mid-word, and the next
+       * keys would land at the end of this field instead.
+       * */
+      if (payload.textUpdated === true){
+        return;
+      }
+
       this.props.el$('.cms-panel-input.type-property').el?.focus({preventScroll: true});
     }
 

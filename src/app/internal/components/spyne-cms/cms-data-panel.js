@@ -609,7 +609,7 @@ INSTRUCTIONS:
     }
 
     onFocusElementEvent(e){
-      const {cmsId, cmsKey} = e.payload;
+      const {cmsId, cmsKey, textUpdated} = e.payload;
 
       // lazy panels may not have the target section in the DOM yet
       if (this.props.isLazyPanel === true){
@@ -628,7 +628,11 @@ INSTRUCTIONS:
       // any scrolling is computed
       this.spyneCmsPanel$OnFocusElementEvent(e);
 
-      if (focusDd !== null){
+      // an event that only reports changed text comes from wherever the typing
+      // is (this row's field, or the rich text editor passing its text through
+      // it): the row is not focused or centered again, which would take the
+      // focus out of the editor on the next frame
+      if (focusDd !== null && textUpdated !== true){
         // focus without native scrolling, then deliberately center the row —
         // default focus() scrolling parks the row at the panel's top edge
         // with its parent header scrolled out of view (orphaned look)
