@@ -80,38 +80,115 @@ export class SpyneCmsProxyTraits extends SpyneTrait {
   }
 
   /**
-   * Returns the data to save. A string that still reads as it was loaded, at
-   * the same path, is replaced by the file's own string at that path; every
-   * other value is left as the panel serialized it. Paths that no longer
-   * match (a moved, renamed or reindexed property) are left alone, so the
-   * worst case is today's behavior for that value.
+   * Returns the data to save. A string that still reads as it was loaded is
+   * replaced by the file's own string; every other value is left as the
+   * panel serialized it.
+   *
+   * Which file string belongs to a value is decided by where its row was
+   * loaded from (originTree, from SpyneCmsPanelOriginTraits), never by where
+   * the value sits now: after a delete, a move or a paste, position pairs a
+   * value with another item's text. A value with no known origin is left as
+   * serialized. Inside a section that was never built nothing can have
+   * moved, so there position is the origin.
    */
-  static spyneCms$RestorePristineValues(rootProxyId, data){
+  static spyneCms$RestorePristineValues(rootProxyId, data, originTree){
     const registry = _rootProxyRegistry.get(rootProxyId);
     const pristineData = registry?.pristineData;
-    if (pristineData === undefined || pristineData === null){
+    if (pristineData === undefined || pristineData === null || originTree === undefined || originTree === null){
       return data;
     }
     const decode = SpyneCmsProxyTraits.spyneCms$DecodeHtmlEntitiesDeep;
     const isObj = (v)=>v !== null && typeof v === 'object';
+    const at = (pathArr, obj)=>pathArr.reduce((acc, k)=>(isObj(acc) && Object.prototype.hasOwnProperty.call(acc, k) ? acc[k] : undefined), obj);
     const readsAsLoaded = (val, loaded)=>typeof loaded === 'string' && decode(String(loaded)) === val;
+    const pathKey = (pathArr)=>pathArr.join('\u0000');
+    // origins that a row or an unbuilt section still stands for
+    const placed = new Set();
+    const placedSections = [];
 
-    const restore = (val, pristine, sanitized, proxied)=>{
+    const restoreString = (val, pristine, sanitized, proxied)=>{
+      const unchanged = readsAsLoaded(val, sanitized) || readsAsLoaded(val, proxied);
+      return typeof pristine === 'string' && unchanged === true ? pristine : val;
+    };
+
+    const restoreUnbuilt = (val, pristine, sanitized, proxied)=>{
       if (typeof val === 'string'){
-        const unchanged = readsAsLoaded(val, sanitized) || readsAsLoaded(val, proxied);
-        return typeof pristine === 'string' && unchanged === true ? pristine : val;
+        return restoreString(val, pristine, sanitized, proxied);
       }
       if (isObj(val) && isObj(pristine) && Array.isArray(val) === Array.isArray(pristine)){
         for (const k of Object.keys(val)){
           if (Object.prototype.hasOwnProperty.call(pristine, k)){
-            val[k] = restore(val[k], pristine[k], isObj(sanitized) ? sanitized[k] : undefined, isObj(proxied) ? proxied[k] : undefined);
+            val[k] = restoreUnbuilt(val[k], pristine[k], isObj(sanitized) ? sanitized[k] : undefined, isObj(proxied) ? proxied[k] : undefined);
           }
         }
       }
       return val;
     };
 
-    return restore(data, pristineData, registry.rawData, registry.rootProxy);
+    const restore = (val, node)=>{
+      if (!isObj(node)){
+        return val;
+      }
+      const {origin} = node;
+      const hasOrigin = Array.isArray(origin);
+      if (hasOrigin === true){
+        placed.add(pathKey(origin));
+      }
+      if (typeof val === 'string'){
+        return hasOrigin === true ? restoreString(val, at(origin, pristineData), at(origin, registry.rawData), at(origin, registry.rootProxy)) : val;
+      }
+      if (isObj(val) && node.built === false){
+        if (hasOrigin !== true){
+          return val;
+        }
+        placedSections.push(pathKey(origin));
+        return restoreUnbuilt(val, at(origin, pristineData), at(origin, registry.rawData), at(origin, registry.rootProxy));
+      }
+      if (isObj(val) && isObj(node.children)){
+        for (const k of Object.keys(val)){
+          val[k] = restore(val[k], node.children[k]);
+        }
+      }
+      return val;
+    };
+
+    const restored = restore(data, originTree);
+    SpyneCmsProxyTraits.spyneCms$WarnOfUnplacedValues(pristineData, registry.rawData, placed, placedSections);
+    return restored;
+  }
+
+  /**
+   * Names the file values that the sanitizers changed and that no row stands
+   * for any more. Such a value was deleted, or its row was rebuilt by a move
+   * or a paste; in the second case it is saved as sanitized, because giving
+   * it a file string by guess could give it another item's.
+   */
+  static spyneCms$WarnOfUnplacedValues(pristineData, rawData, placed, placedSections){
+    const decode = SpyneCmsProxyTraits.spyneCms$DecodeHtmlEntitiesDeep;
+    const isObj = (v)=>v !== null && typeof v === 'object';
+    const unplaced = [];
+    const isPlaced = (pathArr)=>{
+      const key = pathArr.join('\u0000');
+      return placed.has(key) || placedSections.some((section)=>section === '' || key === section || key.startsWith(`${section}\u0000`));
+    };
+    const walk = (pristine, sanitized, pathArr)=>{
+      if (typeof pristine === 'string'){
+        if (typeof sanitized === 'string' && decode(sanitized) !== pristine && isPlaced(pathArr) === false){
+          unplaced.push(pathArr.join('.'));
+        }
+      } else if (isObj(pristine) && isObj(sanitized)){
+        for (const k of Object.keys(pristine)){
+          walk(pristine[k], sanitized[k], pathArr.concat(k));
+        }
+      }
+    };
+    walk(pristineData, rawData, []);
+    if (unplaced.length > 0){
+      const listed = unplaced.slice(0, 12).join(', ');
+      const more = unplaced.length > 12 ? `, and ${unplaced.length - 12} more` : '';
+      console.warn(`SPYNE CMS WARNING: ${unplaced.length} value(s) holding markup were deleted, or moved or pasted in a way that lost track of them. Any that are still in the model are saved as sanitized, not as the file had them: ${listed}${more}`);
+    }
+    return unplaced;
   }
 
   static spyneCms$GetRootRegistryByCmsId(cmsId){

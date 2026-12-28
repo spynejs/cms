@@ -10,6 +10,7 @@ import {SpyneCmsPanelDataTraits} from "../../traits/spyne-cms-panel-data-traits"
 import {SpyneCmsPanelDomUpdaterTraits} from '../../traits/spyne-cms-panel-dom-updater-traits';
 import {SpyneCmsDataPanelTestsTraits} from '../../traits/spyne-cms-data-panel-tests-traits';
 import {SpyneCmsProxyTraits} from '../../traits/spyne-cms-proxy-traits';
+import {SpyneCmsPanelOriginTraits} from '../../traits/spyne-cms-panel-origin-traits';
 import {forEachObjIndexed} from 'ramda';
 //import chai from "chai";
 //import {expect} from 'chai';
@@ -573,6 +574,8 @@ INSTRUCTIONS:
         return;
       }
       CmsDataPanelProperty.materializeContainerEl(dd, cmsVal);
+      // these rows come from the loaded model: record where from, for saving
+      SpyneCmsPanelOriginTraits.spyneCmsPanelOrigin$StampChildren(dd);
     }
 
     /**
@@ -721,9 +724,11 @@ INSTRUCTIONS:
         const {fileName} = rootData;
         const fileData = this.spyneCmsPanelData$GetDataFromDom(this.props.el);
         // values that still read as they were loaded are written as the file
-        // has them, not as the sanitizers left them (fileData itself stays as
-        // serialized, because the baseline hash below is taken from it)
-        const fileStr = SpyneCmsProxyTraits.spyneCms$RestorePristineValues(rootProxyId, JSON.parse(JSON.stringify(fileData.root)));
+        // has them, not as the sanitizers left them; each is traced to the
+        // file by the row it sits in (fileData itself stays as serialized,
+        // because the baseline hash below is taken from it)
+        const originTree = SpyneCmsPanelOriginTraits.spyneCmsPanelOrigin$GetOriginTree(this.props.el);
+        const fileStr = SpyneCmsProxyTraits.spyneCms$RestorePristineValues(rootProxyId, JSON.parse(JSON.stringify(fileData.root)), originTree);
 
         const publishDataObj = {fileName, fileStr};
         const newPayload  = {rootProxyId, publishDataObj};
@@ -870,6 +875,7 @@ INSTRUCTIONS:
         const cmsVal = this.props.data.cmsVal;
         const frag = CmsDataPanelProperty.renderLazyPropsFrag(cmsVal, cmsVal.__cms__dataId);
         this.props.el.querySelector('.spyne-cms-property-container').appendChild(frag);
+        SpyneCmsPanelOriginTraits.spyneCmsPanelOrigin$StampRoot(this.props.el);
       } else {
         this.spyneCmsPanelDataObj$AddProps();
       }
