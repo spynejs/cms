@@ -57,6 +57,16 @@ $spyne-cms-icon-shapes: (
   mask: var(--spyne-cms-icon-shape) center / 100% 100% no-repeat;
 }
 
+// In a high-contrast mode (forced colors) the browser replaces background
+// colors with the page's own, and an icon filled with that color cannot be
+// seen. The icon keeps its fill there, in the color the mode gives to text.
+@media (forced-colors: active) {
+  .spyne-cms-icon {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
+
 @each $name, $shape in $spyne-cms-icon-shapes {
   .spyne-cms-icon[data-cms-icon="#{$name}"] {
     --spyne-cms-icon-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='#{$shape}'/%3E%3C/svg%3E");
