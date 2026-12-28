@@ -5,7 +5,8 @@
   "main": "lib/spyne-cms-plugin.min.js",
   "module": "lib/spyne-cms-plugin.min.js",
   "files": [
-    "lib/"
+    "lib/",
+    "LICENSE-icons.txt"
   ],
   "scripts": {
     "start": "webpack serve --open --mode development --env dev",

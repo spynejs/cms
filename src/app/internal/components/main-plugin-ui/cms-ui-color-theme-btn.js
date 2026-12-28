@@ -10,6 +10,7 @@ export class CMS_UI_ColorThemeBtn extends ViewStream {
     props.dataset.isCmsItem = "true";
     props.dataset.pluginJsonCmsBtnType = "colorThemeChange";
     props.dataset.isDarkMode = true;
+    props['aria-label'] = 'Change the color theme';
     props.class = 'mat-icon cms-btn'
     props.template = require('./templates/cms-ui-color-theme-btn.tmpl.html');
     super(props);
@@ -27,8 +28,8 @@ export class CMS_UI_ColorThemeBtn extends ViewStream {
   toggleDarkMode(isDarkModeBool = true){
 
 
-    const materialDarkClass = "material-symbols-outlined";
-    const materialLightClass = "material-symbols-outlined";
+    const materialDarkClass = "spyne-cms-icon";
+    const materialLightClass = "spyne-cms-icon";
 
     const classVal = isDarkModeBool === true ? materialDarkClass : materialLightClass;
     this.props.el$('span').setClass(classVal);

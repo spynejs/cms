@@ -1,6 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // Styles
 // ─────────────────────────────────────────────────────────────
+/*! @license SpyneJS CMS icons: shapes from Google's Material Symbols (outlined, weight 400), copyright Google LLC, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), unchanged from github.com/google/material-design-icons at commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 */
 require("../scss/main-plugin.scss");
 
 // ─────────────────────────────────────────────────────────────
