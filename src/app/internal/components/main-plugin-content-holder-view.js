@@ -42,32 +42,26 @@ export class MainPluginContentHolderView extends ViewStream {
     this.resizePanel(pluginJsonCmsWidth, pluginJsonCmsHeight);
   }
 
+  /**
+   * The panel's first size. It is taken from the bar button that stands for
+   * the starting state: the close button for a panel that starts minimized,
+   * the expand button otherwise. The size is set once and directly. A
+   * minimized panel used to be given the expanded size first and its own
+   * size in an animation frame; nothing is measured in between, and in a tab
+   * that is not drawn no frame runs, so the panel stayed at the expanded
+   * size over the page until the tab was shown.
+   */
   onInitPanel() {
-    const {minimize, maximize} = this.props.config;
-    let selectorBtn = minimize === true ? 'close' : 'min-max';
-    selectorBtn = maximize === true ?  'expand' : selectorBtn;
-    const checkToResizePanel = ()=> {
-      //const closeBtnQuery = `.ui-option.${selectorBtn}.cms-btn`;
-      const closeBtnQuery = `.ui-option.expand.cms-btn`;
-      const closeBtn = document.querySelector(closeBtnQuery);
-      //console.log('close btn is ',{closeBtnQuery,closeBtn})
-      if (closeBtn !== null){
-        const {pluginJsonCmsWidth, pluginJsonCmsHeight} = closeBtn.dataset;
-        this.resizePanel(pluginJsonCmsWidth, pluginJsonCmsHeight);
-      } else {
-        //window.setTimeout(checkToResizePanel, 1000);
-      }
+    const {minimize} = this.props.config;
+    const startBtnType = minimize === true ? 'close' : 'expand';
+    const startBtn = document.querySelector(`.ui-option.${startBtnType}.cms-btn`);
 
-
+    if (startBtn !== null){
+      const {pluginJsonCmsWidth, pluginJsonCmsHeight} = startBtn.dataset;
+      this.resizePanel(pluginJsonCmsWidth, pluginJsonCmsHeight);
+    } else if (minimize === true){
+      this.resizePanel("336px", "40px");
     }
-
-    checkToResizePanel();
-
-    if (minimize === true){
-     const onMinimize = ()=> this.resizePanel("336px", "40px");
-     requestAnimationFrame(onMinimize)
-    }
-
   }
 
   resizePanel(w, h) {
