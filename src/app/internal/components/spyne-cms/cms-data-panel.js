@@ -14,10 +14,16 @@ import {forEachObjIndexed} from 'ramda';
 import {UtilTraits} from '../../traits/util-traits';
 //chai.config.showDiff = true;
 
-// above this node count the panel renders lazily: only sections activated by
-// page cms-items or panel interaction are materialized (see hybrid serializer
-// in SpyneCmsPanelDataTraits for how unmaterialized sections publish)
-const LAZY_PANEL_NODE_THRESHOLD = 1000;
+// The panel always renders lazily: only top-level rows are built at load, and
+// a container's children are built when the pointer, the keyboard, a page
+// cms-item or the search reaches it (see the hybrid serializer in
+// SpyneCmsPanelDataTraits for how unbuilt sections publish). Building every
+// row up front cost a 967-property model more at load than a 6,663-property
+// model costs lazily, so the threshold is 0.
+const LAZY_PANEL_NODE_THRESHOLD = 0;
+
+// rows a single level-button press may build, so a large model stays responsive
+const LEVEL_MATERIALIZE_ROW_CAP = 600;
 
 const countDataNodes = (val)=>{
   if (val === null || typeof val !== 'object'){
@@ -121,7 +127,7 @@ export class CmsDataPanel extends ViewStream {
           ["CHANNEL_DATA_PANELS_CREATE_PROPERTY_TYPE_EVENT", "onCreatePropertyEvent", onDataPanelEventFilter],
          ['CHANNEL_DATA_PANELS_MOVE_COMPLETED_EVENT', 'onMoveCompletedEvent', onDataPanelEventFilter],
          ["CHANNEL_DATA_PANELS_ITEM_DELETED_PROPERTY", "onTestDelete", onDataPanelEventTestDeleteFilter],
-         ["CHANNEL_DATA_PANELS_NEST_LEVEL_UPDATE", "spyneCmsPanel$NestedLevelsTagUpdate", onDataPanelEventFilter],
+         ["CHANNEL_DATA_PANELS_NEST_LEVEL_UPDATE", "onNestLevelUpdate", onDataPanelEventFilter],
          ['CHANNEL_SPYNE_JSON_CMS_DATA_ITEMS_ACTIVATED_EVENT', 'onDataItemsActivated'],
          ['CHANNEL_DATA_PANELS_TEST_PASSED_EVENT', "spyneDPTests$OnTestPassed", onDataPanelEventFilter],
          ['CHANNEL_SPYNE_JSON_CMS_DATA_CONFORM_PUBLISHED_DATA_EVENT', "onBeginPublishData", onBeginPublishPayloadFilter],
@@ -556,6 +562,48 @@ INSTRUCTIONS:
     }
 
     /**
+     * LAZY MODE: a level button shows containers down to that depth, so the
+     * shells down to that depth are built first, breadth-first and up to a
+     * cap. Depth is counted as the CSS counts it: the number of dl ancestors.
+     */
+    materializeToDepth(nestLevel){
+      const depthOf = (dd)=>{
+        let depth = 0;
+        let dl = dd.closest('dl');
+        while (dl !== null && this.props.el.contains(dl)){
+          depth++;
+          dl = dl.parentElement.closest('dl');
+        }
+        return depth;
+      };
+      let built = 0;
+      let shells = Array.from(this.props.el.querySelectorAll('dd[data-materialized="false"]'));
+      while (shells.length > 0 && built < LEVEL_MATERIALIZE_ROW_CAP){
+        const next = shells.filter((dd)=>depthOf(dd) <= nestLevel);
+        if (next.length === 0){
+          break;
+        }
+        const buildShell = (dd)=>{
+          if (built >= LEVEL_MATERIALIZE_ROW_CAP){
+            return;
+          }
+          this.materializeDd(dd);
+          built += dd.querySelectorAll(':scope > dl > .spyne-cms-property-container > dd').length;
+        };
+        next.forEach(buildShell);
+        shells = Array.from(this.props.el.querySelectorAll('dd[data-materialized="false"]'));
+      }
+    }
+
+    onNestLevelUpdate(e){
+      const nestLevel = parseInt(e.payload.nestLevel, 10);
+      if (this.props.isLazyPanel === true && Number.isNaN(nestLevel) === false){
+        this.materializeToDepth(nestLevel);
+      }
+      this.spyneCmsPanel$NestedLevelsTagUpdate(e);
+    }
+
+    /**
      * LAZY MODE: materializes every ancestor container down to the target
      * cmsId (and the target's own children), so focus/edit flows can find
      * their rows in the DOM. Returns the target container dd or null.
@@ -658,7 +706,10 @@ INSTRUCTIONS:
         const {rootProxyId} = rootData;
         const {fileName} = rootData;
         const fileData = this.spyneCmsPanelData$GetDataFromDom(this.props.el);
-        const fileStr = fileData.root
+        // values that still read as they were loaded are written as the file
+        // has them, not as the sanitizers left them (fileData itself stays as
+        // serialized, because the baseline hash below is taken from it)
+        const fileStr = SpyneCmsProxyTraits.spyneCms$RestorePristineValues(rootProxyId, JSON.parse(JSON.stringify(fileData.root)));
 
         const publishDataObj = {fileName, fileStr};
         const newPayload  = {rootProxyId, publishDataObj};

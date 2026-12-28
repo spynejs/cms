@@ -1,4 +1,4 @@
-import {SpyneTrait} from 'spyne';
+import {SpyneTrait, ChannelFetchUtil} from 'spyne';
 import DOMPurify from 'dompurify';
 const {clone, path} = require('ramda');
 const cmsPropPrefix = "__cms__";
@@ -39,7 +39,79 @@ export class SpyneCmsProxyTraits extends SpyneTrait {
 
 
   static spyneCms$RegisterRootProxy(rootProxyId, idMap, rootProxy, rawData){
-    _rootProxyRegistry.set(rootProxyId, {idMap, rootProxy, rawData});
+    // the panel registers a second time after proxification: keep what the
+    // first registration has gathered since (the pristine copy)
+    const pristineData = _rootProxyRegistry.get(rootProxyId)?.pristineData;
+    _rootProxyRegistry.set(rootProxyId, {idMap, rootProxy, rawData, pristineData});
+  }
+
+  /**
+   * PRISTINE COPY. The model reaches the CMS after the framework's fetch has
+   * sanitized it, and the CMS sanitizes it again, so the data the panel holds
+   * is not the file: markup inside strings may have been altered. Saving that
+   * would rewrite values the developer never touched. The file is therefore
+   * read a second time as plain text, unsanitized, and kept only to be
+   * written back on save (spyneCms$RestorePristineValues). It is never
+   * rendered and never handed to the application.
+   */
+  static spyneCms$FetchPristineData(rootData){
+    const {fileUrl, rootProxyId} = rootData;
+    if (typeof fileUrl !== 'string' || fileUrl === ''){
+      return;
+    }
+    const onPristineText = (text)=>{
+      if (typeof text !== 'string'){
+        return;
+      }
+      try {
+        SpyneCmsProxyTraits.spyneCms$SetPristineData(rootProxyId, JSON.parse(text));
+      } catch(e){
+        console.warn(`SPYNE CMS WARNING: the unsanitized copy of ${fileUrl} could not be read; saving will write sanitized values`);
+      }
+    };
+    new ChannelFetchUtil({url: fileUrl, responseType: 'text', disableSanitize: true}, onPristineText);
+  }
+
+  static spyneCms$SetPristineData(rootProxyId, pristineData){
+    const registry = _rootProxyRegistry.get(rootProxyId);
+    if (registry !== undefined){
+      registry.pristineData = pristineData;
+    }
+  }
+
+  /**
+   * Returns the data to save. A string that still reads as it was loaded, at
+   * the same path, is replaced by the file's own string at that path; every
+   * other value is left as the panel serialized it. Paths that no longer
+   * match (a moved, renamed or reindexed property) are left alone, so the
+   * worst case is today's behavior for that value.
+   */
+  static spyneCms$RestorePristineValues(rootProxyId, data){
+    const registry = _rootProxyRegistry.get(rootProxyId);
+    const pristineData = registry?.pristineData;
+    if (pristineData === undefined || pristineData === null){
+      return data;
+    }
+    const decode = SpyneCmsProxyTraits.spyneCms$DecodeHtmlEntitiesDeep;
+    const isObj = (v)=>v !== null && typeof v === 'object';
+    const readsAsLoaded = (val, loaded)=>typeof loaded === 'string' && decode(String(loaded)) === val;
+
+    const restore = (val, pristine, sanitized, proxied)=>{
+      if (typeof val === 'string'){
+        const unchanged = readsAsLoaded(val, sanitized) || readsAsLoaded(val, proxied);
+        return typeof pristine === 'string' && unchanged === true ? pristine : val;
+      }
+      if (isObj(val) && isObj(pristine) && Array.isArray(val) === Array.isArray(pristine)){
+        for (const k of Object.keys(val)){
+          if (Object.prototype.hasOwnProperty.call(pristine, k)){
+            val[k] = restore(val[k], pristine[k], isObj(sanitized) ? sanitized[k] : undefined, isObj(proxied) ? proxied[k] : undefined);
+          }
+        }
+      }
+      return val;
+    };
+
+    return restore(data, pristineData, registry.rawData, registry.rootProxy);
   }
 
   static spyneCms$GetRootRegistryByCmsId(cmsId){
@@ -182,7 +254,9 @@ export class SpyneCmsProxyTraits extends SpyneTrait {
     //console.log("FILE PROXY INFO ",{rootProxyId, fileUrl, fileName, rootData})
 
 
-    return SpyneCmsProxyTraits.spyneCms$ProxifyJsonData(data, rootData);
+    const rootProxy = SpyneCmsProxyTraits.spyneCms$ProxifyJsonData(data, rootData);
+    SpyneCmsProxyTraits.spyneCms$FetchPristineData(rootData);
+    return rootProxy;
 
   }
 
@@ -279,7 +353,11 @@ export class SpyneCmsProxyTraits extends SpyneTrait {
 
     const sanitizeValue = (value) => {
       if (typeof value === 'string') {
-        return sanitizeStr(value);
+        // DOMPurify returns a string without "<" unchanged, but only after it
+        // has parsed and cloned the options for the call. Returning it here
+        // gives the same result without that cost, which was most of the time
+        // spent on a large model at load.
+        return value.indexOf('<') === -1 ? value : sanitizeStr(value);
       }
 
       if (Array.isArray(value)) {
