@@ -20,6 +20,7 @@ export class CmsDataPanelSearchView extends ViewStream {
     broadcastEvents() {
         return [
             ['input.cms-search-input', 'keyup'],
+            ['input.cms-search-input', 'input'],
             ['.cms-search-clear', 'click']
         ];
     }

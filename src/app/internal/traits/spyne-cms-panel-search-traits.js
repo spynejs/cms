@@ -316,19 +316,35 @@ export class SpyneCmsPanelSearchTraits extends SpyneTrait {
     this.props.search = undefined;
   }
 
-  static spyneCmsPanelSearch$OnKeyup(e){
-    const key = e.event !== undefined ? e.event.key : undefined;
-    const shiftKey = e.event !== undefined && e.event.shiftKey === true;
-    // the field is inside this panel's own element; the payload carries no value
+  /** Searches for what the field holds now, unless that is what was last searched for. */
+  static spyneCmsPanelSearch$SearchFieldText(){
     const query = String(this.props.el.querySelector('.cms-search-input').value);
-
-    if (key === 'Escape' || query.trim() === ''){
+    if (query.trim() === ''){
       this.spyneCmsPanelSearch$Clear();
-      return;
+      return true;
     }
     const isNewQuery = this.props.search === undefined || this.props.search.query !== query;
     if (isNewQuery === true){
       this.spyneCmsPanelSearch$Run(query);
+    }
+    return isNewQuery;
+  }
+
+  /** Any change to the field's text: typing, a paste from the menu, a drop. */
+  static spyneCmsPanelSearch$OnInput(e){
+    this.spyneCmsPanelSearch$SearchFieldText();
+  }
+
+  /** The keys that end the search or move between matches. */
+  static spyneCmsPanelSearch$OnKeyup(e){
+    const key = e.event !== undefined ? e.event.key : undefined;
+    const shiftKey = e.event !== undefined && e.event.shiftKey === true;
+    if (key === 'Escape'){
+      this.spyneCmsPanelSearch$Clear();
+      return;
+    }
+    // the payload carries no value; the field is inside this panel's element
+    if (this.spyneCmsPanelSearch$SearchFieldText() === true || this.props.search === undefined){
       return;
     }
     const step = {Enter: shiftKey === true ? -1 : 1, ArrowDown: 1, ArrowUp: -1}[key];

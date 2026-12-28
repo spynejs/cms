@@ -150,6 +150,7 @@ export class CmsDataPanel extends ViewStream {
           ["CHANNEL_DATA_PANELS_COPY_REQUEST_EVENT", "onCopyMsgEvent", onDataPanelEventFilter],
           ["CHANNEL_DATA_PANELS_PASTE_REQUEST_EVENT", "onPasteMsgEvent", onDataPanelEventFilter],
           ["CHANNEL_UI_KEYUP_EVENT", "spyneCmsPanelSearch$OnKeyup", onSearchKeyFilter],
+          ["CHANNEL_UI_INPUT_EVENT", "spyneCmsPanelSearch$OnInput", onSearchKeyFilter],
           ["CHANNEL_UI_CLICK_EVENT", "spyneCmsPanelSearch$OnClearClick", onSearchClearFilter]
 
         ];
