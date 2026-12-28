@@ -1,0 +1,60 @@
+@use "../../02-variables/palette-mixins";
+
+// The search field sits in the strip of level buttons, which stays above the tree.
+.cms-data-panel #nested-levels-tags-holder .cms-data-panel-search{
+  position: absolute;
+  top: 3px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1;
+
+  .cms-search-input{
+    width: 190px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .25);
+    color: inherit;
+    font-size: 12px;
+
+    &:focus{
+      outline: none;
+      border-color: #8ab4f8;
+    }
+  }
+
+  .cms-search-count{
+    min-width: 84px;
+    white-space: nowrap;
+    opacity: .8;
+  }
+
+  .cms-search-clear{
+    cursor: pointer;
+    font-size: 16px;
+    opacity: .7;
+
+    &:hover{
+      opacity: 1;
+    }
+  }
+}
+
+// A match, and the match the keyboard is on.
+.cms-data-panel dd.cms-panel-property.cms-search-match{
+  > label, > dl > dt{
+    box-shadow: inset 3px 0 0 #f2c14e;
+    background-color: rgba(242, 193, 78, .14);
+  }
+
+  &.cms-search-current{
+    > label, > dl > dt{
+      box-shadow: inset 3px 0 0 #f2c14e, 0 0 0 1px #f2c14e;
+      background-color: rgba(242, 193, 78, .32);
+    }
+  }
+}

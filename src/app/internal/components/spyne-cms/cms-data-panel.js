@@ -2,6 +2,8 @@ import {ViewStream, ChannelPayloadFilter} from 'spyne';
 import {SpyneCmsPanelTraits} from '../../traits/spyne-cms-panel-traits';
 import {compose, head, defaultTo, values, path} from 'ramda';
 import {CmsDataPanelNestedLevelsTags} from './cms-data-panel-nested-levels-tags';
+import {CmsDataPanelSearchView} from './cms-data-panel-search-view';
+import {SpyneCmsPanelSearchTraits} from '../../traits/spyne-cms-panel-search-traits';
 import {CmsDataPanelProperty} from './cms-data-panel-property';
 import {SpyneCmsPanelDataObjectTraits} from '../../traits/spyne-cms-panel-data-object-traits';
 import {SpyneCmsPanelDataTraits} from "../../traits/spyne-cms-panel-data-traits";
@@ -56,7 +58,7 @@ export class CmsDataPanel extends ViewStream {
 
 
     constructor(props={}) {
-        props.traits = [SpyneCmsPanelTraits, SpyneCmsPanelDataObjectTraits, SpyneCmsPanelDataTraits, SpyneCmsPanelDomUpdaterTraits,SpyneCmsDataPanelTestsTraits];
+        props.traits = [SpyneCmsPanelTraits, SpyneCmsPanelDataObjectTraits, SpyneCmsPanelDataTraits, SpyneCmsPanelDomUpdaterTraits,SpyneCmsDataPanelTestsTraits, SpyneCmsPanelSearchTraits];
         props.isRoot = true;
         const cmsKey = props.cmsKey = 'root';
         const cmsVal = props.cmsVal =  props.data;
@@ -117,6 +119,16 @@ export class CmsDataPanel extends ViewStream {
         payload: (v)=>String(v.cmsId ?? '').startsWith(rootProxyId)
       });
 
+      // the search field and its clear control carry this panel's id
+      const onSearchKeyFilter = new ChannelPayloadFilter({
+        selector: '.cms-search-input',
+        payload: (v)=>v.rootProxyId === rootProxyId
+      });
+      const onSearchClearFilter = new ChannelPayloadFilter({
+        selector: '.cms-search-clear',
+        payload: (v)=>v.rootProxyId === rootProxyId
+      });
+
 /*      const testDeletePropFilter = new ChannelPayloadFilter({
 
       })*/
@@ -135,7 +147,9 @@ export class CmsDataPanel extends ViewStream {
          ["CHANNEL_DATA_PANELS_(DRAGMOVE|DRAGEND)_PROPERTY_EVENT", "onDragEvent", onDataPanelEventFilter],
           ["CHANNEL_DATA_PANELS_PROMPT_REQUEST_EVENT", "onPromptMsgEvent", onDataPanelEventFilter],
           ["CHANNEL_DATA_PANELS_COPY_REQUEST_EVENT", "onCopyMsgEvent", onDataPanelEventFilter],
-          ["CHANNEL_DATA_PANELS_PASTE_REQUEST_EVENT", "onPasteMsgEvent", onDataPanelEventFilter]
+          ["CHANNEL_DATA_PANELS_PASTE_REQUEST_EVENT", "onPasteMsgEvent", onDataPanelEventFilter],
+          ["CHANNEL_UI_KEYUP_EVENT", "spyneCmsPanelSearch$OnKeyup", onSearchKeyFilter],
+          ["CHANNEL_UI_CLICK_EVENT", "spyneCmsPanelSearch$OnClearClick", onSearchClearFilter]
 
         ];
     }
@@ -847,6 +861,9 @@ INSTRUCTIONS:
         }
 
       }));
+
+      this.appendView(new CmsDataPanelSearchView({data: {rootProxyId}}), '#nested-levels-tags-holder');
+      this.addChannel("CHANNEL_UI");
 
       if (this.props.isLazyPanel === true){
         // top-level rows only; containers are empty shells materialized on demand
