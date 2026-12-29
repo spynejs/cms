@@ -43,6 +43,9 @@ body{
 
   width: calc(100% - 3rem);
   height: 800px;
+  // in a window under 946px tall, as on a tablet on its side, the editor
+  // ends 1rem above the window's foot and not below it
+  max-height: calc(100vh - 130px - 1rem);
 
   //z-index: 30000;
   pointer-events: all;
