@@ -1,0 +1,163 @@
+// THE PANEL IN A NARROW WINDOW
+//
+// Open, the CMS takes the right half of the window and cannot be resized, so
+// the panel is always a little under half the window's width, and the
+// window's width is what these rules ask about. Three widths change how the
+// panel is laid out:
+//
+//   up to $cmsTightMax    a tablet on its side, or a laptop's window. The
+//                         panel spends less of its width on margins and on
+//                         indenting each level, which is what leaves a row
+//                         seven levels deep a value wide enough to read.
+//   up to $cmsStackedMax  an upright tablet. A row puts its key above its
+//                         value, each on the row's full width, and the
+//                         search field has a line of its own.
+//   under 700px           a phone. The CMS is not shown: see
+//                         spyne-plugin-json-cms-ui-narrow-notice.scss, and
+//                         CMS_HIDDEN_MAX_WIDTH in cms-narrow-window-traits.js,
+//                         which holds the same figure.
+//
+// Every rule here starts at #spyne-plugin-json-cms, so that it out-ranks the
+// rule it changes wherever that rule's stylesheet is loaded.
+//
+// Text sizes are not reduced: a field under 16px makes Safari on an iPad zoom
+// the page in when the field is tapped.
+
+$cmsTightMax: 1499px;
+$cmsStackedMax: 899px;
+
+// what one level of nesting costs a row, down from 25px
+$tightShift: .5rem;
+$tightPad: .25rem;
+
+@media (max-width: $cmsTightMax) {
+
+  #spyne-plugin-json-cms {
+
+    // --- the panel's own margins -------------------------------------------
+
+    #cms-data-panel-holder {
+      margin-right: 1rem;
+      width: calc(100% - 2rem);
+    }
+
+    #cms-data-panel-tabs-container #cms-data-panels-tab-holder .cms-data-panel-tab {
+      flex: 0 1 22ch;
+      width: auto;
+      min-width: 0;
+      margin-right: .5rem;
+
+      // a name too long for its tab ends in an ellipsis
+      p {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+
+    // --- the strip above the tree ------------------------------------------
+
+    // The search field takes what the level tags leave, and gives the count
+    // room only while there is one. 10.5rem holds six level tags.
+    .cms-data-panel #nested-levels-tags-holder {
+      width: calc(100% - 1.5rem);
+      margin-left: 0;
+
+      .cms-data-panel-search {
+        left: 10.5rem;
+        right: 0;
+
+        .cms-search-input {
+          flex: 1 1 auto;
+          width: auto;
+          min-width: 0;
+        }
+
+        .cms-search-count {
+          min-width: 0;
+        }
+      }
+    }
+
+    // --- the tree ----------------------------------------------------------
+
+    #cms-data-panel-holder .cms-data-panel {
+
+      > dl:nth-of-type(1) {
+        margin: .5rem;
+        width: calc(100% - 1.75rem);
+      }
+
+      // a level's shift equals its padding plus what its list gives up, so
+      // that every row ends at the same right edge
+      dl {
+        width: calc(100% - #{$tightShift - $tightPad});
+
+        dd {
+          left: $tightShift;
+          padding: 0 $tightPad;
+
+          label {
+            width: calc(100% - #{$tightPad + .5rem});
+          }
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: $cmsStackedMax) {
+
+  #spyne-plugin-json-cms {
+
+    // --- the strip: level tags on one line, the search field on the next ---
+
+    .cms-data-panel #nested-levels-tags-holder {
+      height: 80px;
+
+      .cms-data-panel-search {
+        top: 42px;
+        left: .5rem;
+      }
+    }
+
+    // --- a row: its key above its value ------------------------------------
+
+    #cms-data-panel-holder .cms-data-panel {
+
+      dl dd label {
+
+        &:after {
+          left: .5rem;
+          width: calc(100% - 1rem);
+        }
+
+        // the key has the first line, up to the row's two buttons
+        input.cms-panel-input.type-key {
+          width: calc(100% - 5rem);
+          min-width: 0;
+          text-overflow: ellipsis;
+        }
+      }
+
+      // the value has the second line
+      input.cms-panel-input.type-property,
+      textarea.cms-panel-input.type-property {
+        left: .5rem;
+        width: calc(100% - 1.5rem);
+        margin: 2.25rem 0 .5rem 0;
+      }
+
+      // the row's two buttons side by side on the first line, not one above
+      // the other
+      dd button.edit-string-button {
+        position: static;
+      }
+    }
+
+    #spyne-plugin-json-cms-content-holder .controls-container.cms-data-panel-property-controls .controls-holder .ctrls.controls-right {
+      flex-direction: row;
+    }
+  }
+}
