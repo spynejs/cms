@@ -7,8 +7,14 @@ export class TinymceTraits extends SpyneTrait {
     super(context, traitPrefix);
   }
 
-
-
+  /**
+   * TinyMCE, when the application has loaded it (rich-text.js), and undefined
+   * when it has not. Every text can still be edited in its own plain field.
+   * */
+  static tinymce$GetLibrary(){
+    const library = window.tinymce;
+    return typeof library?.init === 'function' ? library : undefined;
+  }
 
   static tinymce$ChannelGetInputToEdit(e, props=this.props){
     const {payload} = e;
@@ -127,17 +133,19 @@ export class TinymceTraits extends SpyneTrait {
   }
 
   static tinymce$UpdateCMSInput(){
-    if (this.props.activeCMSInput === undefined ||  tinymce?.activeEditor === undefined){
+    const activeEditor = TinymceTraits.tinymce$GetLibrary()?.activeEditor;
+
+    if (this.props.activeCMSInput === undefined || !activeEditor){
       console.warn("tinymce$UpdateCMSInput called, but a param(s) is empty");
       return;
     }
 
-    this.props.activeCMSInput.value = tinymce?.activeEditor?.getContent();
+    this.props.activeCMSInput.value = activeEditor.getContent();
 
    //console.log('update cms input ', this.props.activeCMSInput.value);
 
     this.props.activeCMSInput.dispatchEvent(new Event('keyup', { bubbles: true }));
-    tinymce.activeEditor.focus();
+    activeEditor.focus();
 
   }
 

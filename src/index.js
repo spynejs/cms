@@ -9,6 +9,11 @@ require("./scss/main.scss");
 const { SpyneApp, ChannelFetch } = require("spyne");
 
 // ─────────────────────────────────────────────────────────────
+// Rich text editor (an application loads it the same way)
+// ─────────────────────────────────────────────────────────────
+import "../rich-text.js";
+
+// ─────────────────────────────────────────────────────────────
 // Plugins
 // ─────────────────────────────────────────────────────────────
 import { SpynePluginConsole } from "spyne-plugin-console";

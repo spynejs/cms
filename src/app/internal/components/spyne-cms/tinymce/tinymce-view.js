@@ -1,51 +1,10 @@
 import { ViewStream, ChannelPayloadFilter } from 'spyne';
 import {TinymceTraits} from "../../../traits/tinymce-traits";
-import tinymce from 'tinymce';
-import 'tinymce/themes/silver/theme';
-import 'tinymce/models/dom/model';
-import 'tinymce/icons/default';
-import 'tinymce/plugins/code';
-import 'tinymce/plugins/link';
-import 'tinymce/plugins/lists';
-import 'tinymce/plugins/preview';
-import 'tinymce/plugins/anchor';
-import 'tinymce/plugins/fullscreen';
-import 'tinymce/plugins/visualblocks';
-import 'tinymce/plugins/searchreplace';
-import 'tinymce/plugins/insertdatetime';
-import 'tinymce/plugins/visualchars';
-import 'tinymce/plugins/pagebreak';
-import 'tinymce/skins/ui/oxide-dark/skin';
-import 'tinymce/skins/ui/oxide-dark/content';
-import 'tinymce/skins/content/default/content'
 
-
-// TinyMCE core
-/*import oxideSkinCss from 'tinymce/skins/ui/oxide/skin.css';
-import oxideContentCss from 'tinymce/skins/ui/oxide/content.css';
-import defaultContentCss from 'tinymce/skins/content/default/content.css';
-import 'tinymce/icons/default/icons.js';
-import 'tinymce/themes/silver/theme.js';
-import 'tinymce/models/dom/model.js';*/
-
-// Plugins (from your error list)
-import 'tinymce/plugins/preview';
-import 'tinymce/plugins/autolink';
-import 'tinymce/plugins/anchor';
-import 'tinymce/plugins/pagebreak';
-import 'tinymce/plugins/visualchars';
-import 'tinymce/plugins/fullscreen';
-import 'tinymce/plugins/searchreplace';
-import 'tinymce/plugins/insertdatetime';
-import 'tinymce/plugins/visualblocks';
-import 'tinymce/plugins/charmap/plugin';
-import 'tinymce/plugins/wordcount/plugin';
-import 'tinymce/plugins/table/plugin';
-
-
-
-///import 'tinymce/plugins/licensekeymanager';
-
+/**
+ * The editor itself is not a part of the CMS: the application loads TinyMCE
+ * (see rich-text.js), and this view is only made when it has.
+ * */
 export class TinymceView extends ViewStream {
   constructor(props = {}) {
     props.id = 'tinymce-view';
@@ -98,7 +57,7 @@ export class TinymceView extends ViewStream {
 
     const onTinyLoaded = (e)=>{
 
-      this.props.tinymce$ = tinymce.activeEditor;
+      this.props.tinymce$ = this.tinymce$GetLibrary().activeEditor;
 
       //console.log('tiny loaded ',this.props.tinymce$,{tinymce, e});
 
@@ -114,7 +73,7 @@ export class TinymceView extends ViewStream {
     const baseURL = "./tinymce";// getTinyMCEBaseURL();
 
 
-    tinymce.init({
+    this.tinymce$GetLibrary().init({
       selector: "#tinymce-view textarea",
       convert_fonts_to_spans: false,
       valid_elements: '*[*]',     // accept any element

@@ -50,13 +50,16 @@ export default (env = {}, argv = {}) => {
           root: "gsap",
         },
       },
-      {
-        tinymce: {
-          commonjs: "tinymce",
-          commonjs2: "tinymce",
-          amd: "tinymce",
-          root: "tinymce",
-        },
+      // The published CMS holds no part of TinyMCE: an application loads its
+      // own copy through rich-text.js. An import of any of its files from the
+      // CMS's source would pack that file in, so it stops the build.
+      ({ request, contextInfo }, callback) => {
+        if (/^tinymce(\/|$)/.test(request)) {
+          const message = `${contextInfo.issuer} imports "${request}". TinyMCE must stay out of the published CMS; name it in rich-text.js instead.`;
+          console.error(message);
+          return callback(new Error(message));
+        }
+        callback();
       },
       {
         spyne: {

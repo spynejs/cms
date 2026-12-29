@@ -84,6 +84,27 @@ This allows the CMS to:
 
 ---
 
+### 3. Rich text editing (optional)
+
+The CMS edits every text in a plain field. To edit text as rich text as well, add
+TinyMCE to your application and load it before the CMS starts:
+
+```bash
+npm install --save-dev tinymce
+```
+
+```js
+import { SpyneCmsPlugin } from '@spynejs/cms';
+import '@spynejs/cms/rich-text.js';
+```
+
+Each text in the panel then has an "Edit as rich text" button.
+
+TinyMCE is not part of this package. It is made by Tiny Technologies, Inc. and has
+its own license, which applies to your use of it.
+
+---
+
 ## Local JSON editing (adapter required)
 
 To edit **local JSON files**, an environment adapter must also be installed and running.

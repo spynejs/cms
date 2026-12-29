@@ -174,3 +174,9 @@ body{
 
 
 }
+
+// No editor in the application (rich-text.js): no button that opens it. The
+// text is edited in the row's own field.
+#spyne-plugin-json-cms[data-rich-text="false"] button.edit-string-button{
+  display: none !important;
+}

@@ -4,6 +4,7 @@ import {CmsDataPanelSignedOutNotice} from './cms-data-panel-signed-out-notice';
 import {CmsDataPanelRegistryNotice} from './cms-data-panel-registry-notice';
 const archiveBtnTmpl = require('./templates/cms-data-panel-backups-btn.tmpl.html');
 import { TinymceHolder } from "../tinymce/tinymce-holder";
+import { TinymceTraits } from "../../../traits/tinymce-traits";
 import {
   CMS_UI_ControlsResyncBtn
 } from "../../main-plugin-ui/cms-ui-controls-resync-btn";
@@ -100,7 +101,10 @@ export class CmsDataPanelUI extends ViewStream {
       this.addChannel("CHANNEL_PLUGIN_CMS_CONFIG");
       this.addChannel("CHANNEL_AUTH_LOCAL");
 
-      this.appendView(new TinymceHolder(), ".ui-holder-top");
+      // there is an editor only when the application has loaded TinyMCE
+      if (TinymceTraits.tinymce$GetLibrary() !== undefined){
+        this.appendView(new TinymceHolder(), ".ui-holder-top");
+      }
     }
 
 }

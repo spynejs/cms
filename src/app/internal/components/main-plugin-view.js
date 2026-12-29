@@ -4,6 +4,7 @@ import {SpynePluginCmsUITraits} from '../traits/spyne-plugin-json-cms-ui-traits'
 import {CmsItemSelectBox} from './spyne-cms/cms-item-select-box';
 import {CmsItemTextUpdater} from './spyne-cms/cms-item-text-updater';
 import { AuthLocalTraits } from "../traits/auth-local-traits";
+import { TinymceTraits } from "../traits/tinymce-traits";
 import { SpyneAppProperties } from 'spyne';
 
 export class MainPluginView extends ViewStream {
@@ -11,7 +12,10 @@ export class MainPluginView extends ViewStream {
   constructor(props = {}) {
     props.id = 'spyne-plugin-json-cms';
     props.traits = [SpynePluginCmsUITraits, AuthLocalTraits];
-    props.dataset = {isCmsItem: 'true'};
+    // richText: whether the application has loaded TinyMCE. The styles take the
+    // rich text button off every row when it has not.
+    const richText = String(TinymceTraits.tinymce$GetLibrary() !== undefined);
+    props.dataset = {isCmsItem: 'true', richText};
     super(props);
   }
 
