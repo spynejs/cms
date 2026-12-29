@@ -5,6 +5,8 @@ import {CmsItemSelectBox} from './spyne-cms/cms-item-select-box';
 import {CmsItemTextUpdater} from './spyne-cms/cms-item-text-updater';
 import { AuthLocalTraits } from "../traits/auth-local-traits";
 import { TinymceTraits } from "../traits/tinymce-traits";
+import { CmsNarrowWindowTraits } from "../traits/cms-narrow-window-traits";
+import { CmsNarrowNotice } from "./main-plugin-ui/cms-narrow-notice";
 import { SpyneAppProperties } from 'spyne';
 
 export class MainPluginView extends ViewStream {
@@ -39,8 +41,19 @@ export class MainPluginView extends ViewStream {
   }
 
   toggleBodyCmsMode(bool=true){
-    document.body.classList.toggle('spyne-plugin-cms-mode', bool);
+    this.props.isCmsMode = bool === true;
+    this.applyBodyCmsMode();
+  }
 
+  /**
+   * The page gives the CMS half the window only while the CMS is open and
+   * the window is wide enough to show it. In a narrower window the
+   * stylesheet hides the CMS, and the page has its whole width: an app's own
+   * styles for this class would otherwise still squeeze it.
+   */
+  applyBodyCmsMode(){
+    const isShown = CmsNarrowWindowTraits.cmsNarrow$IsHidden() === false;
+    document.body.classList.toggle('spyne-plugin-cms-mode', this.props.isCmsMode === true && isShown);
   }
 
 
@@ -99,6 +112,11 @@ export class MainPluginView extends ViewStream {
     new CmsItemTextUpdater().appendToNull();
     const {config, pluginName} = this.props;
     this.appendView(new MainPluginContentHolderView({config, pluginName}));
+    this.appendView(new CmsNarrowNotice());
+    // read straight from the media query, which changes twice in a window's
+    // life at most; CHANNEL_WINDOW has media queries only for an app that
+    // configured them
+    CmsNarrowWindowTraits.cmsNarrow$HiddenQuery().addEventListener('change', this.applyBodyCmsMode.bind(this));
     this.props.mainContentHolderEl$ = this.props.el$('#spyne-plugin-json-cms-content-holder');
     this.addChannel("CHANNEL_PLUGIN_CMS_CONFIG");
     this.addChannel('CHANNEL_PLUGIN_JSON_CMS_PLUGIN');

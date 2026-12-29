@@ -1,6 +1,7 @@
 import {Subject} from 'rxjs';
 import {Channel, ChannelPayloadFilter} from 'spyne';
 import {CmsSelectItemBoxTraits} from '../traits/cms-select-item-box.traits';
+import {CmsNarrowWindowTraits} from '../traits/cms-narrow-window-traits';
 
 export class ChannelCmsItems extends Channel{
 
@@ -147,6 +148,13 @@ export class ChannelCmsItems extends Channel{
 
     this.props.pointerX = clientX;
     this.props.pointerY = clientY;
+
+    // in a window too narrow for the CMS, nothing on the page is an item to
+    // edit; the resize that got the window there has already cleared any
+    // active item
+    if (CmsNarrowWindowTraits.cmsNarrow$IsHidden() === true){
+      return;
+    }
 
     // the rich text editor stays on the item it is editing, and the keys
     // typed go on to the editor: a hover moves the panel's focus
