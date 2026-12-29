@@ -74,7 +74,14 @@ export class CmsDataPanelUI extends ViewStream {
      //console.log("ALL IS ",{cms, port, payload, e});
 
       SpyneAppProperties.setProp("CMS_PORT", port);
-      this.props.el$("#cms-data-backups-btn").el.href = `//localhost:${port}`
+      // The link opens the saved versions in a new tab. Its target is set
+      // here, with its address, and not in the template: Spyne removes a
+      // target from an anchor that has no href when it is rendered, and this
+      // one gets its href only now.
+      const archiveLink = this.props.el$("#cms-data-backups-btn").el;
+      archiveLink.href = `//localhost:${port}`;
+      archiveLink.target = '_blank';
+      archiveLink.rel = 'noopener noreferrer';
 
     }
 
