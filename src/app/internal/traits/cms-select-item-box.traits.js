@@ -43,6 +43,33 @@ export class CmsSelectItemBoxTraits extends SpyneTrait {
 
   }
 
+  /**
+   * The cms item an element belongs to: the item the pointer is over when the
+   * element is the one under the pointer, whichever part of the item that is
+   * (its text, its ring or its corner).
+   *
+   * An item counts only with a cms id, a key and its text element. A template
+   * token that reaches through a plain string renders an item whose id is
+   * that string: it belongs to no panel row and is passed over, for the
+   * nearest item around it if there is one.
+   *
+   * Returns the spyne-cms-item element, or null.
+   */
+  static cmsSelectItem$GetHoveredItem(target){
+
+    const isCmsItem = (item)=>/^cms-\d{8}-/.test(item.dataset.cmsId ?? '') &&
+        typeof item.dataset.cmsKey === 'string' &&
+        item.querySelector('spyne-cms-item-text') !== null;
+
+    let item = target instanceof Element ? target.closest('spyne-cms-item') : null;
+
+    while (item !== null && isCmsItem(item) === false){
+      item = item.parentElement !== null ? item.parentElement.closest('spyne-cms-item') : null;
+    }
+
+    return item;
+  }
+
   static cmsSelectItem$IsAvailable(spyneCmsItem){
 
     const textEl = spyneCmsItem.parentElement;
