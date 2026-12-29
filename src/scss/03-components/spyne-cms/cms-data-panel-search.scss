@@ -3,7 +3,8 @@
 // The search field sits in the strip of level buttons, which stays above the tree.
 .cms-data-panel #nested-levels-tags-holder .cms-data-panel-search{
   position: absolute;
-  top: 3px;
+  // the field is 32px tall in a 30px strip: -1px keeps its middle on the strip's
+  top: -1px;
   right: 0;
   display: flex;
   align-items: center;
@@ -12,8 +13,8 @@
   line-height: 1;
 
   .cms-search-input{
-    width: 190px;
-    height: 24px;
+    width: 200px;
+    height: 32px;
     padding: 0 8px;
     border: 1px solid rgba(255, 255, 255, .25);
     border-radius: 4px;
