@@ -14,7 +14,14 @@ $selector: selector.nest($sel1, $scoped);
 
 $barWidth: 800px;
 $nestPadding: 25px;
-$inputLeftPadding: 350px;
+
+// A row shares its own width between its key and its value, whatever the
+// panel's width and however deep the row is nested. The value starts about a
+// third of the way in, never so near the left that a short key has no room,
+// and ends short of the row's two buttons on the right.
+$valueLeft: clamp(6.5rem, 34%, 15rem);
+$valueRightGap: 2.75rem;
+$valueWidth: calc(100% - #{$valueLeft} - #{$valueRightGap});
 
 $collapseHeight: 37px;
 
@@ -524,7 +531,8 @@ $containerBackground: #2c3563;
             background: darkslateblue;
             background: palette-mixins.$ldNeutral-320;
               background: none;
-            width: 350px;
+            left: $valueLeft;
+            width: $valueWidth;
             padding: 0;
             top:0;
             margin: 4px 0;
@@ -559,8 +567,10 @@ $containerBackground: #2c3563;
       color: palette-mixins.$ldNeutral-700-text;
       pointer-events: all;
      // max-width: 300px;
-      left: 185px;
-      width: 350px;
+      left: $valueLeft;
+      width: $valueWidth;
+      // a field's own text width must not hold a narrow row open
+      min-width: 0;
      // width: 100%;
       padding: .5rem;
       background: #373c4d;// palette-mixins.$ldNeutral-110;// darkgreen;
@@ -723,112 +733,6 @@ $containerBackground: #2c3563;
 }
 */
 
-
-
-#cms-data-panel-holder .cms-data-panel {
-
- #{$nestedPropsSel} {
-
-   > .label {
-     background: yellow !important;
-     width: calc($barWidth - 25px);
-   }
-
-   > .cms-panel-input.type-property, > label:after{
-     left: calc($inputLeftPadding - 25px);
-   }
-
-   #{$nestedPropsSel} {
-
-     >  .label {
-       //background: darkgreen !important;
-       width: calc($barWidth - 50px);
-     }
-     >  .cms-panel-input.type-property, > label:after{
-       left: calc($inputLeftPadding - 50px);
-     }
-     #{$nestedPropsSel} {
-
-
-       > .label {
-        // background: darkslateblue !important;
-         width: calc($barWidth - 75px);
-       }
-       > .cms-panel-input.type-property, > label:after{
-         left: calc($inputLeftPadding - 75px);
-       }
-       #{$nestedPropsSel} {
-
-         > .label {
-           //background: darkgoldenrod !important;
-           width: calc($barWidth - 100px);
-         }
-         > .cms-panel-input.type-property, > label:after{
-           left: calc($inputLeftPadding - 100px);
-         }
-
-         #{$nestedPropsSel} {
-
-           > .label {
-            // background: indianred !important;
-             width: calc($barWidth - 125px);
-           }
-           > .cms-panel-input.type-property, > label:after{
-             left: calc($inputLeftPadding - 125px);
-           }
-           #{$nestedPropsSel} {
-
-             >  .label {
-            //   background: darkblue !important;
-               width: calc($barWidth - 150px);
-             }
-             > .cms-panel-input.type-property, > label:after{
-               left: calc($inputLeftPadding - 150px);
-             }
-
-             #{$nestedPropsSel} {
-
-               >  .label {
-               //  background: black !important;
-               }
-
-               > .cms-panel-input.type-property, > label:after{
-                 left: calc($inputLeftPadding - 175px);
-               }
-
-               #{$nestedPropsSel} {
-
-                 >   .label {
-                   background: azure !important;
-                 }
-
-                 > .cms-panel-input.type-property, > label:after{
-                   left: calc($inputLeftPadding - 200px);
-                 }
-
-
-               }
-
-             }
-
-
-           }
-
-         }
-
-       }
-
-     }
-
-
-   }
-
- }
-
-
-
-
-}
 
 
 /*
