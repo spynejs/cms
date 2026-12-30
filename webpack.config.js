@@ -1,8 +1,8 @@
 import path from "path";
+import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import webpack from "webpack";
 import MiniCssExtractPlugin from "mini-css-extract-plugin";
-import HtmlWebpackPlugin from "html-webpack-plugin";
 import { CmsAdapterWebpack } from "@spynejs/cms-adapter";
 
 
@@ -11,6 +11,59 @@ import { CmsAdapterWebpack } from "@spynejs/cms-adapter";
 // -------------------------------------------------------------------
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// -------------------------------------------------------------------
+// DEV PAGE
+// Writes index.html for `npm start` and for test mode: the template as
+// it is, with one script tag per entry file before </head>. The
+// production build writes no page.
+// -------------------------------------------------------------------
+class DevPagePlugin {
+  constructor({ template }) {
+    this.template = template;
+  }
+
+  apply(compiler) {
+    const name = "DevPagePlugin";
+    const { Compilation, WebpackError, sources } = compiler.webpack;
+
+    compiler.hooks.thisCompilation.tap(name, (compilation) => {
+      compilation.hooks.processAssets.tap(
+        { name, stage: Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL },
+        () => {
+          compilation.fileDependencies.add(this.template);
+          const page = readFileSync(this.template, "utf8");
+          if (!page.includes("</head>")) {
+            compilation.errors.push(
+              new WebpackError(`${this.template} has no </head> to put the script tags before.`)
+            );
+            return;
+          }
+
+          const { publicPath } = compilation.outputOptions;
+          const base =
+            typeof publicPath === "string" && publicPath !== "auto" ? publicPath : "";
+          // An entry's files can include hot-update files and source maps;
+          // the page loads neither.
+          const isPageScript = (file) => {
+            const info = compilation.getAsset(file)?.info || {};
+            return file.endsWith(".js") && !info.hotModuleReplacement && !info.development;
+          };
+          const tags = [...compilation.entrypoints.values()]
+            .flatMap((entrypoint) => entrypoint.getFiles())
+            .filter(isPageScript)
+            .map((file) => `<script defer src="${base}${file}"></script>`)
+            .join("");
+
+          compilation.emitAsset(
+            "index.html",
+            new sources.RawSource(page.replace("</head>", `${tags}</head>`))
+          );
+        }
+      );
+    });
+  }
+}
 // -------------------------------------------------------------------
 // MAIN CONFIG EXPORT
 // -------------------------------------------------------------------
@@ -27,6 +80,7 @@ export default (env = {}, argv = {}) => {
   const imgPath = `${publicPath}${assetsFolder}static/imgs/`;
 
   const port = process.env.PORT || 8078;
+  const devPageTemplate = path.resolve(__dirname, "src/index.tmpl.html");
 
   // -------------------------------------------------------------------
   // ENTRY + OUTPUT
@@ -107,18 +161,10 @@ export default (env = {}, argv = {}) => {
       })
     );
   } else if (isTestMode) {
-    plugins.push(
-      new HtmlWebpackPlugin({
-        template: "./src/index.tmpl.html",
-        minify: false,
-      })
-    );
+    plugins.push(new DevPagePlugin({ template: devPageTemplate }));
   } else {
     plugins.push(
-      new HtmlWebpackPlugin({
-        template: "./src/index.tmpl.html",
-        minify: false,
-      }),
+      new DevPagePlugin({ template: devPageTemplate }),
       new CmsAdapterWebpack()
     );
   }
@@ -127,10 +173,10 @@ export default (env = {}, argv = {}) => {
   // MODULE RULES
   // -------------------------------------------------------------------
   const rules = [
+    // A template reaches the code as the text of its file.
     {
       test: /\.html$/,
-      loader: "html-loader",
-      options: { minimize: false, esModule: false },
+      type: "asset/source",
     },
     {
       test: /\.(sa|sc|c)ss$/,
