@@ -301,11 +301,19 @@ export class SpyneCmsPanelSearchTraits extends SpyneTrait {
     this.spyneCmsPanelSearch$GoTo(0);
   }
 
+  /** The clear control is active only while the field holds text. */
+  static spyneCmsPanelSearch$ShowClearState(){
+    const inputEl = this.props.el.querySelector('.cms-search-input');
+    const clearEl = this.props.el.querySelector('.cms-search-clear');
+    clearEl.disabled = inputEl.value === '';
+  }
+
   /** Ends the search and puts the tree back as it was when the search began. */
   static spyneCmsPanelSearch$Clear(){
     const inputEl = this.props.el.querySelector('.cms-search-input');
     const countEl = this.props.el.querySelector('.cms-search-count');
     inputEl.value = '';
+    this.spyneCmsPanelSearch$ShowClearState();
     countEl.textContent = '';
     delete countEl.dataset.matchCount;
     if (this.props.search === undefined){
@@ -323,6 +331,7 @@ export class SpyneCmsPanelSearchTraits extends SpyneTrait {
       this.spyneCmsPanelSearch$Clear();
       return true;
     }
+    this.spyneCmsPanelSearch$ShowClearState();
     const isNewQuery = this.props.search === undefined || this.props.search.query !== query;
     if (isNewQuery === true){
       this.spyneCmsPanelSearch$Run(query);
@@ -355,5 +364,7 @@ export class SpyneCmsPanelSearchTraits extends SpyneTrait {
 
   static spyneCmsPanelSearch$OnClearClick(e){
     this.spyneCmsPanelSearch$Clear();
+    // the control is inactive now and cannot hold the keyboard: the field takes it
+    this.props.el.querySelector('.cms-search-input').focus();
   }
 }

@@ -12,10 +12,18 @@
   font-size: 12px;
   line-height: 1;
 
+  // The field, with the control that empties it inside its right end.
+  .cms-search-field{
+    position: relative;
+    display: flex;
+    flex: none;
+  }
+
   .cms-search-input{
-    width: 200px;
+    width: 216px;
     height: 32px;
-    padding: 0 8px;
+    // the right side is the clear control's
+    padding: 0 30px 0 8px;
     border: 1px solid rgba(255, 255, 255, .25);
     border-radius: 4px;
     background: rgba(0, 0, 0, .25);
@@ -34,13 +42,65 @@
     opacity: .8;
   }
 
+  // Active while the field holds text, and inactive (disabled) while it is
+  // empty. Every box property is set here: a host app's own button styles
+  // reach this button too.
   .cms-search-clear{
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    min-width: 0;
+    height: 24px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    line-height: 1;
+    transform: translateY(-50%);
+    appearance: none;
     cursor: pointer;
-    font-size: 16px;
-    opacity: .7;
+    opacity: .8;
 
-    &:hover{
+    .spyne-cms-icon{
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    &:hover, &:focus-visible{
+      background: rgba(255, 255, 255, .16);
       opacity: 1;
+    }
+
+    &:focus-visible{
+      outline: 1px solid #8ab4f8;
+    }
+
+    // Inactive, it is part of the field: a click there lands on the field
+    // and leaves the keyboard in it.
+    &:disabled{
+      background: none;
+      opacity: .3;
+      pointer-events: none;
+    }
+  }
+}
+
+// In a high-contrast mode the inactive control takes the mode's own color for
+// what is disabled, since the faded look may not show there.
+@media (forced-colors: active) {
+  .cms-data-panel #nested-levels-tags-holder .cms-data-panel-search .cms-search-clear:disabled{
+    opacity: 1;
+
+    .spyne-cms-icon{
+      background-color: GrayText;
     }
   }
 }

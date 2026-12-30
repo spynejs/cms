@@ -68,9 +68,13 @@ $tightPad: .25rem;
         left: 10.5rem;
         right: 0;
 
-        .cms-search-input {
+        .cms-search-field {
           flex: 1 1 auto;
-          width: auto;
+          min-width: 0;
+        }
+
+        .cms-search-input {
+          width: 100%;
           min-width: 0;
         }
 
